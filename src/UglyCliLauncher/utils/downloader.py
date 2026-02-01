@@ -7,6 +7,7 @@ import shutil
 from pathlib import Path
 from typing import List, Tuple, Optional
 import hashlib
+from tqdm import tqdm
 
 try:
     from .configer import cache_dir as default_cache_dir
@@ -20,6 +21,7 @@ def download_file(
     cache_dir: Optional[Path] = None,
     max_retries: int = 3,
     timeout: float = 30,
+    show_progress: bool = True,
 ) -> bool:
     """
     同步下载单个文件
@@ -30,6 +32,7 @@ def download_file(
         cache_dir: 缓存目录，默认为 configer.cache_dir
         max_retries: 最大重试次数
         timeout: 超时时间（秒）
+        show_progress: 是否显示进度条
 
     Returns:
         下载是否成功
@@ -52,10 +55,29 @@ def download_file(
             response = requests.get(url, stream=True, timeout=timeout)
             response.raise_for_status()
 
+            total_size = None
+            content_length = response.headers.get("content-length")
+            if content_length and content_length.isdigit():
+                total_size = int(content_length)
+
             with open(cache_file, "wb") as f:
-                for chunk in response.iter_content(chunk_size=8192):
-                    if chunk:
-                        f.write(chunk)
+                if show_progress:
+                    with tqdm(
+                        total=total_size,
+                        unit="B",
+                        unit_scale=True,
+                        unit_divisor=1024,
+                        desc=file_path.name,
+                        leave=False,
+                    ) as pbar:
+                        for chunk in response.iter_content(chunk_size=8192):
+                            if chunk:
+                                f.write(chunk)
+                                pbar.update(len(chunk))
+                else:
+                    for chunk in response.iter_content(chunk_size=8192):
+                        if chunk:
+                            f.write(chunk)
 
             # 下载成功，移动到目标位置
             file_path.parent.mkdir(parents=True, exist_ok=True)
@@ -80,6 +102,7 @@ async def download_files(
     max_connections: int = 16,
     timeout: float = 30,
     max_retries: int = 3,
+    show_progress: bool = True,
 ) -> List[bool]:
     """
     异步并发下载多个文件
@@ -90,6 +113,7 @@ async def download_files(
         max_connections: 最大并发连接数
         timeout: 超时时间（秒）
         max_retries: 每个文件的最大重试次数
+        show_progress: 是否显示进度条
 
     Returns:
         每个文件的下载结果（True/False）列表
@@ -113,11 +137,17 @@ async def download_files(
     connector = aiohttp.TCPConnector(limit=max_connections)
     async with aiohttp.ClientSession(connector=connector) as session:
         tasks = []
-        for cache_file, url in [
-            (cf, url) for (_, url), cf in zip(file_url_pairs, cache_mapping.keys())
-        ]:
+        for (file_path, url), cache_file in zip(file_url_pairs, cache_mapping.keys()):
             task = asyncio.create_task(
-                _download_single_async(cache_file, url, session, max_retries, timeout)
+                _download_single_async(
+                    cache_file,
+                    url,
+                    session,
+                    max_retries,
+                    timeout,
+                    show_progress,
+                    desc=file_path.name,
+                )
             )
             tasks.append((task, cache_file))
 
@@ -148,6 +178,8 @@ async def _download_single_async(
     session: aiohttp.ClientSession,
     max_retries: int,
     timeout: float,
+    show_progress: bool = True,
+    desc: Optional[str] = None,
 ) -> bool:
     """
     异步下载单个文件到缓存位置
@@ -158,6 +190,8 @@ async def _download_single_async(
         session: aiohttp会话
         max_retries: 最大重试次数
         timeout: 超时时间（秒）
+        show_progress: 是否显示进度条
+        desc: 进度条描述文本
 
     Returns:
         下载是否成功
@@ -168,9 +202,28 @@ async def _download_single_async(
                 url, timeout=ClientTimeout(total=timeout)
             ) as response:
                 if response.status == 200:
+                    total_size = None
+                    content_length = response.headers.get("content-length")
+                    if content_length and content_length.isdigit():
+                        total_size = int(content_length)
+
                     with open(cache_file, "wb") as f:
-                        async for chunk in response.content.iter_chunked(8192):
-                            f.write(chunk)
+                        if show_progress:
+                            desc_text = desc if desc else cache_file.name
+                            with tqdm(
+                                total=total_size,
+                                unit="B",
+                                unit_scale=True,
+                                unit_divisor=1024,
+                                desc=desc_text,
+                                leave=False,
+                            ) as pbar:
+                                async for chunk in response.content.iter_chunked(8192):
+                                    f.write(chunk)
+                                    pbar.update(len(chunk))
+                        else:
+                            async for chunk in response.content.iter_chunked(8192):
+                                f.write(chunk)
                     return True
                 else:
                     raise aiohttp.ClientError(f"HTTP {response.status}")
