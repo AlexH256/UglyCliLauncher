@@ -4,13 +4,14 @@ from aiohttp import ClientTimeout
 import asyncio
 import time
 import shutil
-from pathlib import Path
 from typing import List, Tuple, Optional
 import hashlib
 from tqdm import tqdm
 
+from . import Path
+
 try:
-    from .configer import cache_dir as default_cache_dir
+    from .depend import cache_dir as default_cache_dir
 except ImportError:
     default_cache_dir = Path.home() / ".cache" / "ucl"
 
