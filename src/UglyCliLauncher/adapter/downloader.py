@@ -11,7 +11,7 @@ from tqdm import tqdm
 from . import Path
 
 try:
-    from .depend import cache_dir as default_cache_dir
+    from ..storage.reader import cache_dir as default_cache_dir
 except ImportError:
     default_cache_dir = Path.home() / ".cache" / "ucl"
 
