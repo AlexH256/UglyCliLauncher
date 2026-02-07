@@ -1,8 +1,7 @@
+from pathlib import Path
 import configparser
 import platformdirs
 import json
-
-from . import Path
 
 config_dir = Path(platformdirs.user_config_dir("ucl"))
 cache_dir = Path(platformdirs.user_cache_dir("ucl"))

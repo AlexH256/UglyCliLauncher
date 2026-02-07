@@ -7,8 +7,7 @@ import shutil
 from typing import List, Tuple, Optional
 import hashlib
 from tqdm import tqdm
-
-from . import Path
+from pathlib import Path
 
 try:
     from ..storage.reader import cache_dir as default_cache_dir
