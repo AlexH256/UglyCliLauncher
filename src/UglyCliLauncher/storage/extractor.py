@@ -3,8 +3,11 @@ import zipfile
 from typing import List, Tuple
 
 from . import Path
-from .logging import logger
+from .logging import logger, configure_logger
 
+def output(out_put) :
+    if out_put :
+        configure_logger(force = True, console_output = True)
 
 def extract_leaf_files_from_jar(
     folder_name: str,
