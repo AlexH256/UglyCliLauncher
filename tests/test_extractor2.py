@@ -1,7 +1,13 @@
-from UglyCliLauncher.storage.extractor import extract_leaf_files_from_jar, Path
+from UglyCliLauncher.storage.extractor import extract_from_multiple_jars, Path
+import asyncio
 
-extract_leaf_files_from_jar(
-    'linux',
-    Path('/home/alex/Downloads/lwjgl-3.3.3-natives-linux.jar'),
-    Path('/home/alex/test/')
-)
+paths = [
+    Path('/home/alex/test/1.jar'),
+    Path('/home/alex/test/2.jar'),
+    Path('/home/alex/test/3.jar'),
+    Path('/home/alex/test/4.jar')
+]
+results = asyncio.run(extract_from_multiple_jars('linux',
+                                                 paths,
+                                                 Path('/home/alex/test/out'),
+                                                ))

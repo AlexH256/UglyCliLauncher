@@ -1,7 +1,11 @@
+import asyncio
 import tempfile
 import zipfile
 from pathlib import Path
-from UglyCliLauncher.storage.extractor import extract_leaf_files_from_jar
+from UglyCliLauncher.storage.extractor import (
+    extract_leaf_files_from_jar,
+    extract_from_multiple_jars,
+)
 
 
 def test_extract_leaf_files_from_jar():
@@ -42,5 +46,54 @@ def test_extract_leaf_files_from_jar():
         print("所有测试通过")
 
 
+def test_concurrent_extraction():
+    """测试并发提取多个JAR文件"""
+
+    async def _test_extract_from_multiple_jars():
+        # 创建临时目录
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_path = Path(tmpdir)
+
+            # 创建三个模拟的JAR文件
+            jar_paths = []
+            for i in range(3):
+                jar_path = tmp_path / f"test{i}.jar"
+                with zipfile.ZipFile(jar_path, "w") as jar:
+                    # 每个JAR有不同的文件
+                    jar.writestr(
+                        f"assets/textures/block/stone{i}.png",
+                        f"stone data {i}".encode(),
+                    )
+                    jar.writestr(
+                        f"assets/textures/item/diamond{i}.png",
+                        f"diamond data {i}".encode(),
+                    )
+                    jar.writestr("META-INF/MANIFEST.MF", b"manifest")
+                jar_paths.append(jar_path)
+
+            # 创建输出目录
+            output_dir = tmp_path / "output"
+
+            # 测试并发提取
+            results = await extract_from_multiple_jars(
+                "assets", jar_paths, output_dir, max_concurrent=2
+            )
+
+            # 验证结果
+            assert len(results) == 3
+            for i, (success, total) in enumerate(results):
+                assert success == 2  # 每个JAR应该成功提取2个文件
+                assert total == 2
+
+            # 验证文件都存在
+            for i in range(3):
+                assert (output_dir / f"stone{i}.png").exists()
+                assert (output_dir / f"diamond{i}.png").exists()
+                assert not (output_dir / "MANIFEST.MF").exists()
+
+    asyncio.run(_test_extract_from_multiple_jars())
+
+
 if __name__ == "__main__":
     test_extract_leaf_files_from_jar()
+    test_concurrent_extraction()
