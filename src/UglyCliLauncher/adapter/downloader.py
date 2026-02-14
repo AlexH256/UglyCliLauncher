@@ -12,7 +12,7 @@ from pathlib import Path
 try:
     from ..storage.reader import cache_dir as default_cache_dir
 except ImportError:
-    default_cache_dir = Path.home() / ".cache" / "ucl"
+    default_cache_dir = Path.home() / '.cache' / 'ucl'
 
 
 def download_file(
@@ -23,7 +23,7 @@ def download_file(
     timeout: float = 30,
     show_progress: bool = True,
 ) -> bool:
-    """
+    '''
     同步下载单个文件
 
     Args:
@@ -36,7 +36,7 @@ def download_file(
 
     Returns:
         下载是否成功
-    """
+    '''
     if cache_dir is None:
         cache_dir = default_cache_dir
 
@@ -44,7 +44,7 @@ def download_file(
 
     # 生成缓存文件路径（使用文件名的hash或随机名称）
     cache_name = (
-        hashlib.md5(f"{url}{str(file_path)}".encode()).hexdigest()
+        hashlib.md5(f'{url}{str(file_path)}'.encode()).hexdigest()
         + Path(file_path).suffix
     )
     cache_file = cache_dir / cache_name
@@ -56,15 +56,15 @@ def download_file(
             response.raise_for_status()
 
             total_size = None
-            content_length = response.headers.get("content-length")
+            content_length = response.headers.get('content-length')
             if content_length and content_length.isdigit():
                 total_size = int(content_length)
 
-            with open(cache_file, "wb") as f:
+            with open(cache_file, 'wb') as f:
                 if show_progress:
                     with tqdm(
                         total=total_size,
-                        unit="B",
+                        unit='B',
                         unit_scale=True,
                         unit_divisor=1024,
                         desc=file_path.name,
@@ -104,7 +104,7 @@ async def download_files(
     max_retries: int = 3,
     show_progress: bool = True,
 ) -> List[bool]:
-    """
+    '''
     异步并发下载多个文件
 
     Args:
@@ -117,7 +117,7 @@ async def download_files(
 
     Returns:
         每个文件的下载结果（True/False）列表
-    """
+    '''
     if cache_dir is None:
         cache_dir = default_cache_dir
 
@@ -128,7 +128,7 @@ async def download_files(
     cache_mapping = {}
     for file_path, url in file_url_pairs:
         cache_name = (
-            hashlib.md5(f"{url}{str(file_path)}".encode()).hexdigest()
+            hashlib.md5(f'{url}{str(file_path)}'.encode()).hexdigest()
             + Path(file_path).suffix
         )
         cache_file = cache_dir / cache_name
@@ -181,7 +181,7 @@ async def _download_single_async(
     show_progress: bool = True,
     desc: Optional[str] = None,
 ) -> bool:
-    """
+    '''
     异步下载单个文件到缓存位置
 
     Args:
@@ -195,7 +195,7 @@ async def _download_single_async(
 
     Returns:
         下载是否成功
-    """
+    '''
     for attempt in range(max_retries):
         try:
             async with session.get(
@@ -203,16 +203,16 @@ async def _download_single_async(
             ) as response:
                 if response.status == 200:
                     total_size = None
-                    content_length = response.headers.get("content-length")
+                    content_length = response.headers.get('content-length')
                     if content_length and content_length.isdigit():
                         total_size = int(content_length)
 
-                    with open(cache_file, "wb") as f:
+                    with open(cache_file, 'wb') as f:
                         if show_progress:
                             desc_text = desc if desc else cache_file.name
                             with tqdm(
                                 total=total_size,
-                                unit="B",
+                                unit='B',
                                 unit_scale=True,
                                 unit_divisor=1024,
                                 desc=desc_text,
@@ -226,7 +226,7 @@ async def _download_single_async(
                                 f.write(chunk)
                     return True
                 else:
-                    raise aiohttp.ClientError(f"HTTP {response.status}")
+                    raise aiohttp.ClientError(f'HTTP {response.status}')
         except (aiohttp.ClientError, asyncio.TimeoutError):
             if attempt < max_retries - 1:
                 await asyncio.sleep(2**attempt)

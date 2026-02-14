@@ -4,75 +4,75 @@ import asyncio
 from pathlib import Path
 
 config = read_config()
-root = Path(config["path"]["root"])
-versions_path = root / "versions"
-manifest_url = config["download"]["version_manifest"]
+root = Path(config['path']['root'])
+versions_path = root / 'versions'
+manifest_url = config['download']['version_manifest']
 
 
 def sync(args):
-    logger.info("开始下载版本清单")
-    result = download_file(root / ".manifest" / "version_manifest.json", manifest_url)
-    logger.info("下载完成", result)
+    logger.info('开始下载版本清单')
+    result = download_file(root / '.manifest' / 'version_manifest.json', manifest_url)
+    logger.info('下载完成', result)
     return result
 
 
 def list_available(type):
     show = []
-    data = read_json(root / "manifest" / "version_manifest.json")
+    data = read_json(root / 'manifest' / 'version_manifest.json')
 
-    if type == "all":
-        for ver in data["versions"]:
-            show.append("{:<25} {:<15}".format(ver["id"], ver["type"]))
+    if type == 'all':
+        for ver in data['versions']:
+            show.append('{:<25} {:<15}'.format(ver['id'], ver['type']))
     else:
-        for ver in data["versions"]:
-            if type == ver["type"]:
-                show.append("{:<25} {:<15}".format(ver["id"], ver["type"]))
+        for ver in data['versions']:
+            if type == ver['type']:
+                show.append('{:<25} {:<15}'.format(ver['id'], ver['type']))
 
     if len(show) == 0:
-        print(f"cannot find: {type}")
+        print(f'cannot find: {type}')
     else:
-        print("{:<25} {:<15}".format("version name", "type"))
-        print("─" * 40)
+        print('{:<25} {:<15}'.format('version name', 'type'))
+        print('─' * 40)
         for line in show:
             print(line)
 
 
 def install_json(version):
-    data = read_json(root / "manifest" / "version_manifest.json")
+    data = read_json(root / 'manifest' / 'version_manifest.json')
 
     url = None
-    for item in data["versions"]:
-        if item["id"] == version:
-            url = item["url"]
+    for item in data['versions']:
+        if item['id'] == version:
+            url = item['url']
             break
 
     if url is not None:
-        logger.info("开始下载版本json文件")
-        result = download_file(versions_path / version / f"{version}.json", url)
-        logger.info("下载完成", result)
+        logger.info('开始下载版本json文件')
+        result = download_file(versions_path / version / f'{version}.json', url)
+        logger.info('下载完成', result)
         return result
     else:
-        logger.info("找不到版本")
-        return "notfound"
+        logger.info('找不到版本')
+        return 'notfound'
 
 
 def install_jar(version):
-    data = read_json(versions_path / version / f"{version}.json")
-    file = versions_path / version / f"{version}.jar"
+    data = read_json(versions_path / version / f'{version}.json')
+    file = versions_path / version / f'{version}.jar'
 
-    result = download_file(file, data["downloads"]["client"]["url"])
+    result = download_file(file, data['downloads']['client']['url'])
 
     return result
 
 
 def install_lib(version):
-    data = read_json(versions_path / version / f"{version}.json")
+    data = read_json(versions_path / version / f'{version}.json')
 
     download_list = []
-    for item in data["libraries"]:
-        element = item["downloads"]["artifact"]
-        file = root / "libraries" / str(element["path"])
-        url = element["url"]
+    for item in data['libraries']:
+        element = item['downloads']['artifact']
+        file = root / 'libraries' / str(element['path'])
+        url = element['url']
         if not (file.exists() and file.is_file):
             download_list.append((file, url))
 

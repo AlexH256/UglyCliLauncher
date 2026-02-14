@@ -3,7 +3,7 @@ from UglyCliLauncher.core.installer import sync
 from UglyCliLauncher.storage import configure_logger
 
 
-def main() :
+def main():
     # ===== 配置解析器 =====
     parser = argparse.ArgumentParser(description = 'UCL')
     # 全局参数
