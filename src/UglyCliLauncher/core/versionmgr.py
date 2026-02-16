@@ -18,18 +18,19 @@ class Version:
 	def __init__(self, version: str):
 		self.version = version
 		self.version_dir = versions_path / self.version
+
 		self.json_path = (
 			versions_path / self.version / f'{self.version}.json'
 		)
-		self.data = read_json(self.json_path)
+		self.version_json = read_json(self.json_path)
 
-		self.client_url = self.data['downloads']['client']['url']
+		self.client_url = self.version_json['downloads']['client']['url']
 		self.client_path = (
 			versions_path / version / f'{self.version}.json'
 		)
 
-		self.assetIndex_url = self.data['assetIndex']['url']
-		self.assetIndex_id = self.data['assetIndex']['id']
+		self.assetIndex_url = self.version_json['assetIndex']['url']
+		self.assetIndex_id = self.version_json['assetIndex']['id']
 		self.assetIndex_path = (
 			root / 'assets' / 'indexes' / f'{self.assetIndex_id}.json'
 		)
@@ -42,11 +43,15 @@ class Version:
 		logger.info(f'version: {self.version} 初始化完成')
 
 	def _download_need(self, want):
+		# 多文件下载函数
+
+		# 检查存在性
 		download_list = []
 		for item in want:
 			if not (item[0].exists() and item[0].is_file):
 				download_list.append(item)
 
+		# 下载	
 		result = asyncio.run(download_files(download_list))
 		return result
 
@@ -55,8 +60,7 @@ class Version:
 		self.lib_download_list = []
 		self.lib_name_list = []
 		self.native_list = []
-		natives_str = ''
-		for item in self.data['libraries']:
+		for item in self.version_json['libraries']:
 			element = item['downloads']['artifact']
 			name = item['name']
 			file = root / 'libraries' / str(element['path'])
@@ -74,10 +78,9 @@ class Version:
 					and ('aarch' not in name)
 				):
 					self.native_list.append(file)
-					natives_str += '\n├─' + str(file)
 			except KeyError:
 				pass
-		logger.info('natives文件读取完成' + natives_str)
+		logger.info('natives文件读取完成')
 		logger.info('库文件读取完成')
 
 	def download_libraries(self):
